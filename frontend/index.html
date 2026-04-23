@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Predictive Parser Studio — SQL Compiler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <div class="logo-icon">PS</div>
+      <div>
+        <div class="logo-text">Predictive Parser <span>Studio</span></div>
+        <div class="header-sub">Interactive Compiler · CD-VI-T016</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="team-badge">TEAM SYNTAX SQUAD</div>
+      <div class="header-sub">Sahil · Shikha · Himanshu</div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="grammar">① Grammar Input</div>
+    <div class="tab" data-tab="lexer">② Lexer / Tokenizer</div>
+    <div class="tab" data-tab="sets">③ FIRST &amp; FOLLOW</div>
+    <div class="tab" data-tab="table">④ Parsing Table</div>
+    <div class="tab" data-tab="simulate">⑤ Simulate Parser</div>
+    <div class="tab" data-tab="tree">⑥ Parse Tree</div>
+    <div class="tab tab-purple" data-tab="opprec">⑦ Operator Precedence</div>
+  </div>
+
+  <div class="container">
+    <div id="page-grammar" class="page active">
+      <div class="section-title">Grammar Definition</div>
+      <div class="section-sub">Enter a Context-Free Grammar (CFG). Each line: NonTerminal → production. Use ε or # for epsilon.</div>
+
+      <div class="quick-load">
+        <span class="quick-load-label">QUICK LOAD:</span>
+        <span class="sample-btn" data-sample="expr">Expression Grammar</span>
+        <span class="sample-btn" data-sample="sql">SQL SELECT Grammar</span>
+        <span class="sample-btn" data-sample="simple">Simple Arithmetic</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><div class="dot"></div>Production Rules</div>
+          <div class="form-group">
+            <label>Grammar (one production per line, use → or ->)</label>
+            <textarea id="grammarInput" placeholder="E → T E'&#10;E' → + T E' | ε&#10;T → F T'&#10;T' → * F T' | ε&#10;F → ( E ) | id"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Start Symbol</label>
+            <input type="text" id="startSymbol" value="E" placeholder="e.g. E">
+          </div>
+          <div class="btn-row">
+            <button id="processGrammarBtn" class="btn btn-primary">▶ Process Grammar</button>
+            <button id="clearGrammarBtn" class="btn btn-secondary">✕ Clear</button>
+          </div>
+          <div id="grammar-status"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><div class="dot dot-purple"></div>Grammar Analysis</div>
+          <div id="grammar-analysis" class="empty-state">Process a grammar to see analysis</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-lexer" class="page">
+      <div class="section-title">Lexical Analyzer</div>
+      <div class="section-sub">Tokenize SQL queries — identify keywords, identifiers, operators, literals.</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><div class="dot"></div>SQL Input</div>
+          <div class="form-group">
+            <label>Enter SQL Query</label>
+            <textarea id="sqlInput" class="textarea-short" placeholder="SELECT name, age FROM students WHERE age > 18"></textarea>
+          </div>
+          <div class="btn-row">
+            <button id="tokenizeBtn" class="btn btn-primary">▶ Tokenize</button>
+            <span class="sample-btn" data-sql-sample="select">Sample SELECT</span>
+            <span class="sample-btn" data-sql-sample="insert">Sample INSERT</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="dot dot-green"></div>Token Legend</div>
+          <div class="legend-text">
+            <span class="token token-kw">KEYWORD</span> SQL reserved words<br>
+            <span class="token token-id">IDENTIFIER</span> table/column names<br>
+            <span class="token token-num">NUMBER</span> numeric literals<br>
+            <span class="token token-sym">OPERATOR/PUNCT</span> symbols<br>
+            <span class="token token-eof">EOF</span> end of input
+          </div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-title"><div class="dot dot-cyan"></div>Token Stream</div>
+        <div id="token-stream" class="empty-inline">Tokens will appear here...</div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-title"><div class="dot dot-yellow"></div>Token Table</div>
+        <div id="token-table"></div>
+      </div>
+    </div>
+
+    <div id="page-sets" class="page">
+      <div class="section-title">FIRST &amp; FOLLOW Sets</div>
+      <div class="section-sub">Computed automatically from your grammar using fixed-point iteration.</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><div class="dot"></div>FIRST Sets</div>
+          <div id="first-sets" class="empty-state">Process grammar first (Step 1)</div>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="dot dot-purple"></div>FOLLOW Sets</div>
+          <div id="follow-sets" class="empty-state">Process grammar first (Step 1)</div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-title"><div class="dot dot-green"></div>LL(1) Condition Check</div>
+        <div id="ll1-check" class="empty-inline">Process grammar first</div>
+      </div>
+    </div>
+
+    <div id="page-table" class="page">
+      <div class="section-title">Predictive Parsing Table</div>
+      <div class="section-sub">M[A,a] = production rule applied when non-terminal A is on stack and lookahead is a.</div>
+
+      <div class="card">
+        <div class="card-title"><div class="dot"></div>Parsing Table M[NT, Terminal]</div>
+        <div id="parsing-table" class="empty-state">Process grammar first (Step 1)</div>
+      </div>
+    </div>
+
+    <div id="page-simulate" class="page">
+      <div class="section-title">Parser Simulation</div>
+      <div class="section-sub">Step-by-step stack-based LL(1) predictive parsing trace.</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><div class="dot"></div>Input String</div>
+          <div class="form-group">
+            <label>Input (space-separated tokens)</label>
+            <input type="text" id="parseInput" placeholder="e.g. id + id * id">
+          </div>
+          <div class="btn-row">
+            <button id="simulateBtn" class="btn btn-primary">▶ Run Parser</button>
+            <button id="clearSimulationBtn" class="btn btn-secondary">✕ Clear</button>
+          </div>
+          <div id="parse-result"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="dot dot-green"></div>Guide</div>
+          <div class="legend-text muted">
+            • Tokens must match grammar terminals<br>
+            • Parser begins with start symbol on stack<br>
+            • $ marks end of input<br>
+            • Stack top matched with lookahead<br>
+            • Productions applied from table M[NT,a]
+          </div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-title"><div class="dot dot-cyan"></div>Simulation Trace</div>
+        <div class="step-row header-row">
+          <div class="step-header">Step</div>
+          <div class="step-header">Stack</div>
+          <div class="step-header">Input</div>
+          <div class="step-header">Action</div>
+        </div>
+        <div id="sim-output"></div>
+      </div>
+    </div>
+
+    <div id="page-tree" class="page">
+      <div class="section-title">Parse Tree</div>
+      <div class="section-sub">Visual tree generated from the last successful parse.</div>
+      <div class="card">
+        <div class="card-title"><div class="dot dot-green"></div>Parse Tree Visualization</div>
+        <svg id="parse-tree-svg" class="tree-svg" viewBox="0 0 800 400">
+          <text x="400" y="200" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono" font-size="14">Run a successful parse in Step 5 to generate tree</text>
+        </svg>
+      </div>
+      <div class="card section-gap">
+        <div class="card-title"><div class="dot"></div>Export Options</div>
+        <div class="btn-row">
+          <button id="exportTableBtn" class="btn btn-secondary">⬇ Export Parsing Table (CSV)</button>
+          <button id="exportTraceBtn" class="btn btn-secondary">⬇ Export Parse Trace (TXT)</button>
+          <button id="exportSvgBtn" class="btn btn-secondary">⬇ Export Tree (SVG)</button>
+        </div>
+      </div>
+    </div>
+
+
+    <div id="page-opprec" class="page">
+      <div class="section-title">Operator Precedence Parser</div>
+      <div class="section-sub">Uses a precedence table with relations ⋖, ≐, ⋗ to drive shift/reduce decisions for operator grammars.</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><div class="dot dot-purple"></div>Configuration</div>
+          <div class="form-group">
+            <label>Operators — comma-separated, in ascending precedence order</label>
+            <input type="text" id="op-operators" value="+ , * , ^" placeholder="e.g. + , * , ^">
+          </div>
+          <div class="form-group">
+            <label>Input Expression (space-separated, use id for operands)</label>
+            <input type="text" id="op-input" value="id + id * id" placeholder="e.g. id + id * id">
+          </div>
+          <div class="form-group">
+            <label>Associativity of same-precedence operators</label>
+            <select id="op-assoc">
+              <option value="left">Left-Associative (standard: + * etc.)</option>
+              <option value="right">Right-Associative (e.g. ^ exponentiation)</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button id="runOpPrecBtn" class="btn btn-primary btn-purple">▶ Run Parser</button>
+            <button id="clearOpPrecBtn" class="btn btn-secondary">✕ Clear</button>
+          </div>
+          <div id="op-result"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><div class="dot dot-purple"></div>Precedence Relations</div>
+          <div class="legend-text muted op-help">
+            <span class="text-purple op-symbol">⋖</span> <span class="text-main">Yield (shift) — left has lower precedence</span><br>
+            <span class="text-cyan op-symbol">≐</span> <span class="text-main">Equal (shift) — same precedence, paren match</span><br>
+            <span class="text-green op-symbol">⋗</span> <span class="text-main">Takes (reduce) — left has higher precedence</span><br>
+            <span class="text-red op-symbol">✕</span> <span class="text-main">Error — undefined relation</span><br><br>
+            <span class="text-main">Operators listed left-to-right with increasing precedence. Higher ops bind tighter.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-title"><div class="dot dot-purple"></div>Operator Precedence Table</div>
+        <div id="op-prec-table" class="empty-state">Run the parser to see the precedence table</div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-title"><div class="dot dot-cyan"></div>Parse Trace</div>
+        <div class="op-grid header-row">
+          <div class="step-header">Step</div>
+          <div class="step-header">Stack</div>
+          <div class="step-header">Input</div>
+          <div class="step-header">Action</div>
+          <div class="step-header">Rel</div>
+        </div>
+        <div id="op-trace"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/assets/js/app.js"></script>
+</body>
+</html>
+
